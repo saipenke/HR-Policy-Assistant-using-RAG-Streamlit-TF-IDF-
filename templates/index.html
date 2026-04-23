@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HR Policy Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #F5F2ED;
+      --surface:   #FFFFFF;
+      --ink:       #1A1714;
+      --muted:     #7A7570;
+      --accent:    #2D5BE3;
+      --accent-lt: #EEF2FD;
+      --green:     #1A7F5A;
+      --green-lt:  #E8F7F2;
+      --border:    #E0DAD3;
+      --shadow:    0 2px 16px rgba(0,0,0,.07);
+      --radius:    14px;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header ─────────────────────────────────────────────────── */
+    header {
+      background: var(--ink);
+      color: #fff;
+      padding: 28px 48px 24px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+    .logo {
+      width: 46px; height: 46px;
+      background: var(--accent);
+      border-radius: 12px;
+      display: grid; place-items: center;
+      font-size: 22px;
+    }
+    header h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.55rem;
+      font-weight: 400;
+      letter-spacing: -.3px;
+    }
+    header p { font-size: .82rem; color: #AAA; margin-top: 2px; }
+
+    /* ── Layout ──────────────────────────────────────────────────── */
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 32px;
+      max-width: 1100px;
+      width: 100%;
+      margin: 40px auto;
+      padding: 0 32px;
+    }
+
+    /* ── Card ────────────────────────────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      padding: 32px;
+    }
+    .card h2 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.2rem;
+      font-weight: 400;
+      margin-bottom: 20px;
+      color: var(--ink);
+    }
+
+    /* ── Query area ──────────────────────────────────────────────── */
+    label.ql { display: block; font-size: .78rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+    textarea#question {
+      width: 100%;
+      min-height: 110px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: .95rem;
+      color: var(--ink);
+      background: var(--bg);
+      resize: vertical;
+      transition: border-color .2s;
+      line-height: 1.6;
+    }
+    textarea#question:focus { outline: none; border-color: var(--accent); }
+
+    /* Sample pills */
+    .samples { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+    .sample-pill {
+      background: var(--accent-lt);
+      color: var(--accent);
+      border: 1px solid #C5D5FB;
+      border-radius: 20px;
+      padding: 5px 14px;
+      font-size: .78rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background .15s;
+    }
+    .sample-pill:hover { background: #dde8fd; }
+
+    /* Submit button */
+    button#submitBtn {
+      display: flex; align-items: center; gap: 8px;
+      margin-top: 16px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 13px 28px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: .92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s, transform .1s;
+    }
+    button#submitBtn:hover  { background: #2048C4; }
+    button#submitBtn:active { transform: scale(.98); }
+    button#submitBtn:disabled { background: #9BB0F0; cursor: not-allowed; }
+
+    /* Spinner */
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,.4);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      display: none;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Result panel ────────────────────────────────────────────── */
+    #result { margin-top: 28px; display: none; }
+    .result-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .result-header span { font-size: .78rem; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+
+    .confidence-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: var(--green-lt);
+      color: var(--green);
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: .78rem;
+      font-weight: 600;
+    }
+    .confidence-badge.low { background: #FEF3E2; color: #B45309; }
+
+    #answerText {
+      font-size: 1.02rem;
+      line-height: 1.75;
+      color: var(--ink);
+      background: var(--bg);
+      border-radius: 10px;
+      padding: 18px 20px;
+      border-left: 3px solid var(--accent);
+    }
+
+    .sources-row { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px; }
+    .source-tag {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 11px;
+      font-size: .76rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    /* Chunks detail */
+    details.chunks-detail { margin-top: 16px; }
+    details.chunks-detail summary { font-size: .8rem; color: var(--accent); cursor: pointer; font-weight: 500; }
+    .chunk-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 7px 10px;
+      background: var(--bg);
+      border-radius: 8px;
+      margin-top: 8px;
+      font-size: .8rem;
+    }
+    .chunk-score { color: var(--green); font-weight: 700; font-size: .78rem; }
+
+    /* Error */
+    .error-box {
+      background: #FEF2F2; border: 1px solid #FCA5A5; border-radius: 10px;
+      padding: 14px 18px; color: #991B1B; font-size: .9rem;
+    }
+
+    /* ── Sidebar ──────────────────────────────────────────────────── */
+    aside { display: flex; flex-direction: column; gap: 24px; }
+    .policy-list { max-height: 520px; overflow-y: auto; }
+    .policy-item {
+      padding: 9px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: .83rem;
+      color: var(--muted);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .policy-item:last-child { border-bottom: none; }
+    .policy-dot { width: 6px; height: 6px; background: var(--accent); border-radius: 50%; flex-shrink: 0; }
+
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .stat-box { background: var(--bg); border-radius: 10px; padding: 14px; text-align: center; }
+    .stat-box .num { font-family: 'DM Serif Display', serif; font-size: 1.6rem; color: var(--ink); }
+    .stat-box .lbl { font-size: .73rem; color: var(--muted); margin-top: 2px; }
+
+    /* ── Footer ──────────────────────────────────────────────────── */
+    footer {
+      text-align: center;
+      padding: 20px;
+      font-size: .78rem;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 720px) {
+      main { grid-template-columns: 1fr; padding: 0 16px; }
+      header { padding: 20px 24px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🏢</div>
+  <div>
+    <h1>HR Policy Assistant</h1>
+    <p>Retrieval Augmented Generation · 30 Company Policies</p>
+  </div>
+</header>
+
+<main>
+  <!-- ── Left: Query + Answer ── -->
+  <div>
+    <div class="card">
+      <h2>Ask a Policy Question</h2>
+      <label class="ql" for="question">Your Question</label>
+      <textarea id="question" placeholder="e.g. How many sick leave days do I get per year?"></textarea>
+
+      <div class="samples">
+        <span class="sample-pill" onclick="fillQ(this)">Annual leave days?</span>
+        <span class="sample-pill" onclick="fillQ(this)">Can I work from home?</span>
+        <span class="sample-pill" onclick="fillQ(this)">What are office hours?</span>
+        <span class="sample-pill" onclick="fillQ(this)">Notice period for resignation?</span>
+        <span class="sample-pill" onclick="fillQ(this)">Travel reimbursement deadline?</span>
+        <span class="sample-pill" onclick="fillQ(this)">Maternity leave entitlement?</span>
+      </div>
+
+      <button id="submitBtn" onclick="askQuestion()">
+        <span id="btnText">Search Policies</span>
+        <div class="spinner" id="spinner"></div>
+      </button>
+
+      <!-- Result -->
+      <div id="result">
+        <div class="result-header">
+          <span>Answer</span>
+          <div class="confidence-badge" id="confBadge">
+            <span id="confText"></span>
+          </div>
+        </div>
+
+        <div id="answerBox"></div>
+
+        <div class="sources-row" id="sourcesRow"></div>
+
+        <details class="chunks-detail">
+          <summary>View retrieved chunks</summary>
+          <div id="chunksDetail"></div>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Right: Sidebar ── -->
+  <aside>
+    <div class="card">
+      <h2>System Stats</h2>
+      <div class="stat-grid">
+        <div class="stat-box"><div class="num">30</div><div class="lbl">Policies</div></div>
+        <div class="stat-box"><div class="num" id="chunkCount">–</div><div class="lbl">Chunks</div></div>
+        <div class="stat-box"><div class="num">384</div><div class="lbl">Embed Dim</div></div>
+        <div class="stat-box"><div class="num">Top-3</div><div class="lbl">Retrieval</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Loaded Policies</h2>
+      <div class="policy-list" id="policyList">
+        <p style="color:var(--muted);font-size:.85rem">Loading…</p>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<footer>HR RAG Project · GenAI Module End Project · Built with Python, FAISS & Flask</footer>
+
+<script>
+  // ── Load policy list on startup ─────────────────────────────────
+  async function loadPolicies() {
+    try {
+      const res  = await fetch("/policies");
+      const data = await res.json();
+      const list = document.getElementById("policyList");
+      list.innerHTML = data.policies.map(p =>
+        `<div class="policy-item"><div class="policy-dot"></div>${p}</div>`
+      ).join("");
+      // rough chunk estimate
+      document.getElementById("chunkCount").textContent = Math.round(data.total * 1.2);
+    } catch(e) { /* silent */ }
+  }
+  loadPolicies();
+
+  // ── Fill sample question ─────────────────────────────────────────
+  function fillQ(el) {
+    document.getElementById("question").value = el.textContent;
+  }
+
+  // ── Submit question ──────────────────────────────────────────────
+  async function askQuestion() {
+    const q   = document.getElementById("question").value.trim();
+    const btn = document.getElementById("submitBtn");
+    const sp  = document.getElementById("spinner");
+    const bTxt= document.getElementById("btnText");
+
+    if (!q) { alert("Please type a question first."); return; }
+
+    // Loading state
+    btn.disabled = true;
+    sp.style.display = "block";
+    bTxt.textContent = "Searching…";
+    document.getElementById("result").style.display = "none";
+
+    try {
+      const res  = await fetch("/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: q }),
+      });
+      const data = await res.json();
+
+      if (data.error) {
+        showError(data.error);
+      } else {
+        showResult(data);
+      }
+    } catch(e) {
+      showError("Network error — is the Flask server running?");
+    } finally {
+      btn.disabled = false;
+      sp.style.display = "none";
+      bTxt.textContent = "Search Policies";
+    }
+  }
+
+  function showResult(data) {
+    const conf = data.confidence;
+    const badge = document.getElementById("confBadge");
+    badge.className = "confidence-badge" + (conf < 50 ? " low" : "");
+    document.getElementById("confText").textContent = `${conf}% match`;
+
+    document.getElementById("answerBox").innerHTML =
+      `<div id="answerText">${data.answer}</div>`;
+
+    // Sources
+    const sRow = document.getElementById("sourcesRow");
+    sRow.innerHTML = data.sources.map(s =>
+      `<span class="source-tag">📄 ${s}</span>`
+    ).join("");
+
+    // Chunk detail
+    const cDiv = document.getElementById("chunksDetail");
+    cDiv.innerHTML = data.chunks.map(c =>
+      `<div class="chunk-row">
+         <span>${c.title}</span>
+         <span class="chunk-score">${c.score}%</span>
+       </div>`
+    ).join("");
+
+    document.getElementById("result").style.display = "block";
+  }
+
+  function showError(msg) {
+    const r = document.getElementById("result");
+    r.style.display = "block";
+    document.getElementById("answerBox").innerHTML =
+      `<div class="error-box">⚠️ ${msg}</div>`;
+    document.getElementById("sourcesRow").innerHTML = "";
+    document.getElementById("confText").textContent = "";
+    document.getElementById("confBadge").className = "confidence-badge low";
+    document.getElementById("chunksDetail").innerHTML = "";
+  }
+
+  // Allow Enter (without shift) to submit
+  document.getElementById("question").addEventListener("keydown", e => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); askQuestion(); }
+  });
+</script>
+</body>
+</html>
